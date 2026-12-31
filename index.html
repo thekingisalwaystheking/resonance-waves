@@ -6,7 +6,7 @@
  html,body{margin:0;height:100%;background:#000;overflow:hidden}
  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
  .hud{position:fixed;left:22px;right:22px;bottom:18px;display:flex;justify-content:space-between;
-  font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:rgba(255,255,255,.55);
+  font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:rgba(255,255,255,.85);text-shadow:0 1px 6px #000;
   text-transform:uppercase;pointer-events:none}
  .corner{position:fixed;width:18px;height:18px;border-color:rgba(255,255,255,.5);border-style:solid;pointer-events:none}
  .tl{top:16px;left:16px;border-width:1px 0 0 1px}.tr{top:16px;right:16px;border-width:1px 1px 0 0}
@@ -29,13 +29,13 @@ addEventListener('resize',resize);resize();
    time, so the web rewires itself continuously and never loops. */
 
 /* web nodes scattered over the whole screen, drifting slowly */
-const NODES=340, nodes=[];
+const NODES=175, nodes=[];
 for(let i=0;i<NODES;i++)nodes.push({
   x:Math.random(),y:Math.random(),
   ph:Math.random()*7,sp:0.15+Math.random()*0.5,amp:0.008+Math.random()*0.02
 });
 /* ring particles */
-const N=9000,P=[];
+const N=6500,P=[];
 for(let i=0;i<N;i++){
   const bias=Math.pow(Math.random(),0.5);
   P.push({a:Math.random()*7,r:0.15+bias*1.7,sp:0.25+Math.random()*0.9,w:Math.random(),ph:Math.random()*7});
@@ -67,7 +67,7 @@ function frame(now){
     x:(n.x+Math.sin(t*n.sp+n.ph)*n.amp)*W,
     y:(n.y+Math.cos(t*n.sp*0.8+n.ph)*n.amp)*H
   }));
-  const LINK=Math.min(W,H)*0.16;
+  const LINK=Math.min(W,H)*0.13;
   for(let i=0;i<NODES;i++){
     const a=pts[i];
     /* strands also tie the web into the ring */
@@ -85,7 +85,7 @@ function frame(now){
       if(Math.abs(ddx)>LINK||Math.abs(ddy)>LINK)continue;
       const dist=Math.hypot(ddx,ddy);
       if(dist<LINK){
-        ctx.strokeStyle=`rgba(255,255,255,${0.16*(1-dist/LINK)})`;
+        ctx.strokeStyle=`rgba(255,255,255,${0.10*(1-dist/LINK)})`;
         ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
       }
     }
@@ -113,7 +113,7 @@ function frame(now){
     const rr=p.r*R*breathe*wave,a=p.a+rot;
     const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*tilt;
     const rim=Math.exp(-Math.pow(p.r-1.0,2)*7);
-    const alpha=0.04+rim*0.8*p.w+(p.r>1.3?0.09*p.w:0);
+    const alpha=0.03+rim*0.55*p.w+(p.r>1.3?0.09*p.w:0);
     ctx.fillStyle=`rgba(255,255,255,${alpha})`;
     const s=rim>0.6?1.6:1;
     ctx.fillRect(x,y,s,s);
