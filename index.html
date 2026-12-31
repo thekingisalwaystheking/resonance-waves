@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance Waves</title>
+<meta name="description" content="Two interactive WebGL worlds: rotating resonance waves with generative sound, and a black hole planet collision.">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="vignette"></div>
+
+<header>
+  <div class="brand"><span class="orb"></span> RESONANCE <em>×</em> COLLISION</div>
+  <nav>
+    <button id="tab-waves" class="tab active">01 · Resonance Waves</button>
+    <button id="tab-collision" class="tab">02 · Black Hole Collision</button>
+    <button id="tab-living" class="tab">03 · Living Form</button>
+  </nav>
+</header>
+
+<section class="panel" id="panel-waves">
+  <p class="kicker">Interactive audiovisual field</p>
+  <h1>Waves that<br>sing back.</h1>
+  <p class="sub">Drag to rotate the field. Move your pointer through it and the grid bends, ripples and answers with generative tones.</p>
+  <div class="controls">
+    <button id="audioBtn" class="primary">▶ Start sound</button>
+    <label>Flow <input id="flow" type="range" min="0" max="100" value="45"></label>
+    <label>Height <input id="height" type="range" min="0" max="100" value="55"></label>
+  </div>
+  <p class="hint">Drag to orbit · Scroll to zoom · Touch works too</p>
+</section>
+
+<section class="panel hidden" id="panel-collision">
+  <p class="kicker">Deep-space event · looping</p>
+  <h1>Two worlds.<br>One gravity.</h1>
+  <p class="sub">Twin planets spiral into a black hole, collide in a burst of debris, and are pulled back together by gravity. Drag to fly around the event.</p>
+  <div class="controls">
+    <button id="replayBtn" class="primary">↻ Replay collision</button>
+    <label>Speed <input id="speed" type="range" min="20" max="220" value="100"></label>
+  </div>
+  <p class="hint">Drag to orbit · Scroll to zoom · Real-time WebGL</p>
+</section>
+
+<section class="panel hidden" id="panel-living">
+  <p class="kicker">Never the same twice</p>
+  <h1>It changes<br>itself.</h1>
+  <p class="sub">A living particle form that morphs every few seconds — horse into cat, cat into butterfly — while a single beam of light bends a little more each day. Come back tomorrow: it will not look like today. No updates, no pushes. Time itself is the code.</p>
+  <div class="controls">
+    <button id="morphBtn" class="primary">✦ Morph now</button>
+  </div>
+  <p class="hint" id="livingStats">Drag to orbit · Scroll to zoom</p>
+</section>
+
+<footer>
+  <span id="fps">60 FPS</span>
+  <label class="quality">Quality
+    <select id="quality">
+      <option value="1">HD</option>
+      <option value="1.5" selected>Ultra</option>
+      <option value="2">4K-ready</option>
+    </select>
+  </label>
+</footer>
+
+<div id="loader"><div class="ring"></div><p>Building worlds…</p></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
