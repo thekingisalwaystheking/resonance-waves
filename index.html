@@ -5,7 +5,7 @@
 <style>
  html,body{margin:0;height:100%;background:#000;overflow:hidden}
  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
- .hud{position:fixed;left:22px;right:22px;bottom:18px;display:flex;justify-content:space-between;
+ .hud{position:fixed;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;left:22px;right:22px;bottom:18px;display:flex;justify-content:space-between;
   font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:rgba(255,255,255,.85);text-shadow:0 1px 6px #000;
   text-transform:uppercase;pointer-events:none}
  .corner{position:fixed;width:18px;height:18px;border-color:rgba(255,255,255,.5);border-style:solid;pointer-events:none}
@@ -29,7 +29,7 @@ addEventListener('resize',resize);resize();
    time, so the web rewires itself continuously and never loops. */
 
 /* web nodes scattered over the whole screen, drifting slowly */
-const NODES=175, nodes=[];
+const NODES=innerWidth<innerHeight?95:175, nodes=[];
 for(let i=0;i<NODES;i++)nodes.push({
   x:Math.random(),y:Math.random(),
   ph:Math.random()*7,sp:0.15+Math.random()*0.5,amp:0.008+Math.random()*0.02
@@ -41,7 +41,7 @@ for(let i=0;i<N;i++){
   P.push({a:Math.random()*7,r:0.15+bias*1.7,sp:0.25+Math.random()*0.9,w:Math.random(),ph:Math.random()*7});
 }
 /* long radial filaments reaching the screen edges */
-const FIL=260,F=[];
+const FIL=innerWidth<innerHeight?120:260,F=[];
 for(let i=0;i<FIL;i++)F.push({a:Math.random()*7,len:0.9+Math.random()*1.6,curve:(Math.random()-0.5)*0.9,w:Math.random(),ph:Math.random()*7});
 
 let mx=0,my=0,tx=0,ty=0;
