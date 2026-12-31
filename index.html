@@ -17,88 +17,129 @@
 <div class="hud"><span>Resonance grid</span><span id="clock"></span></div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H,CX,CY,R,DPR;
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
- cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
- CX=W/2;CY=H/2;R=Math.min(W,H)*0.30;}
+let W,H,CX,CY,R;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);CX=W/2;CY=H/2;R=Math.min(W,H)*0.30;}
 addEventListener('resize',resize);resize();
 
-/* Monochrome particle vortex, in the spirit of the reference reel:
-   a bright fibrous ring of white strands spiralling into a black core,
-   filaments radiating outward. Structure is driven by absolute time,
-   so it is never the same twice and never loops. */
-const N=11000, P=[];
-for(let i=0;i<N;i++){
-  const ringBias=Math.pow(Math.random(),0.55);          // most particles near the bright rim
-  P.push({
-    a:Math.random()*Math.PI*2,                          // angle
-    r:0.18+ringBias*1.55,                               // radius (x R), rim at ~1.0
-    sp:(0.25+Math.random()*0.9),                        // orbital speed factor
-    w:Math.random(),                                    // brightness seed
-    strand:Math.random()<0.16,                          // some become long radial filaments
-    ph:Math.random()*Math.PI*2
-  });
-}
-let mx=0,my=0,tx=0,ty=0;
-addEventListener('pointermove',e=>{tx=(e.clientX/W-0.5);ty=(e.clientY/H-0.5);});
-let dragA=0,dragging=false,px=0;
-addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;});
-addEventListener('pointermove',e=>{if(dragging){dragA+=(e.clientX-px)*0.004;px=e.clientX;}});
-addEventListener('pointerup',()=>dragging=false);
+/* Full-screen monochrome web, like the reference reel: a bright fibrous
+   ring spiralling into a black core, with thousands of hair-thin strands
+   radiating out to every edge of the screen like a spider web / chart,
+   nodes sparkling where strands cross. Everything is driven by absolute
+   time, so the web rewires itself continuously and never loops. */
 
+/* web nodes scattered over the whole screen, drifting slowly */
+const NODES=340, nodes=[];
+for(let i=0;i<NODES;i++)nodes.push({
+  x:Math.random(),y:Math.random(),
+  ph:Math.random()*7,sp:0.15+Math.random()*0.5,amp:0.008+Math.random()*0.02
+});
+/* ring particles */
+const N=9000,P=[];
+for(let i=0;i<N;i++){
+  const bias=Math.pow(Math.random(),0.5);
+  P.push({a:Math.random()*7,r:0.15+bias*1.7,sp:0.25+Math.random()*0.9,w:Math.random(),ph:Math.random()*7});
+}
+/* long radial filaments reaching the screen edges */
+const FIL=260,F=[];
+for(let i=0;i<FIL;i++)F.push({a:Math.random()*7,len:0.9+Math.random()*1.6,curve:(Math.random()-0.5)*0.9,w:Math.random(),ph:Math.random()*7});
+
+let mx=0,my=0,tx=0,ty=0;
+addEventListener('pointermove',e=>{tx=e.clientX/W-0.5;ty=e.clientY/H-0.5;});
 const clockEl=document.getElementById('clock');
+
 function frame(now){
   requestAnimationFrame(frame);
-  const t=now/1000, epoch=Date.now()/1000;
-  /* slow self-evolution from the clock: ring radius, tilt, density waves */
+  const t=now/1000,epoch=Date.now()/1000;
   const breathe=1+Math.sin(epoch/47)*0.05+Math.sin(epoch/311)*0.04;
-  const tilt=0.86+Math.sin(epoch/173)*0.10;             // ellipse squash, drifts
-  const waveAmp=0.05+0.035*Math.sin(epoch/89);
-  const rot=t*0.05+dragA+Math.sin(epoch/521)*0.6;
-  mx+=(tx-mx)*0.03; my+=(ty-my)*0.03;
+  const tilt=0.88+Math.sin(epoch/173)*0.09;
+  const rot=t*0.045+Math.sin(epoch/521)*0.6;
+  mx+=(tx-mx)*0.03;my+=(ty-my)*0.03;
+  const cx=CX+mx*24,cy=CY+my*18;
 
   ctx.globalCompositeOperation='source-over';
-  ctx.fillStyle='rgba(0,0,0,0.16)';                     // trails
-  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(0,0,W,H);
   ctx.globalCompositeOperation='lighter';
+  ctx.lineWidth=0.6;
 
-  const cx=CX+mx*26, cy=CY+my*20;
-  for(const p of P){
-    p.a+=0.0016*p.sp*(1.6/(p.r+0.35));                  // inner orbits faster
-    const densityWave=1+waveAmp*Math.sin(p.a*3 - t*0.7 + p.ph)
-                        +waveAmp*0.6*Math.sin(p.a*7 + t*0.4);
-    const rr=p.r*R*breathe*densityWave;
-    const a=p.a+rot;
-    const x=cx+Math.cos(a)*rr;
-    const y=cy+Math.sin(a)*rr*tilt;
-    const rim=Math.exp(-Math.pow(p.r-1.0,2)*7);         // brightness peaks at rim
-    const alpha=0.05+rim*0.75*p.w+ (p.r>1.25?0.10*p.w:0);
-    if(p.strand){
-      // long fibrous filament: from inner ring outward along a curved path
-      const r0=rr*0.55, a0=a-0.35;
-      ctx.strokeStyle=`rgba(255,255,255,${alpha*0.35})`;
-      ctx.lineWidth=0.6;
-      ctx.beginPath();
-      ctx.moveTo(cx+Math.cos(a0)*r0, cy+Math.sin(a0)*r0*tilt);
-      ctx.quadraticCurveTo(cx+Math.cos(a-0.12)*rr*0.9, cy+Math.sin(a-0.12)*rr*0.9*tilt, x, y);
+  /* --- the web: connect nearby drifting nodes, full screen --- */
+  const pts=nodes.map(n=>({
+    x:(n.x+Math.sin(t*n.sp+n.ph)*n.amp)*W,
+    y:(n.y+Math.cos(t*n.sp*0.8+n.ph)*n.amp)*H
+  }));
+  const LINK=Math.min(W,H)*0.16;
+  for(let i=0;i<NODES;i++){
+    const a=pts[i];
+    /* strands also tie the web into the ring */
+    const dx=a.x-cx,dy=(a.y-cy)/tilt,d=Math.hypot(dx,dy);
+    if(d>R*0.9&&d<R*2.6&&i%3===0){
+      const ang=Math.atan2(dy,dx);
+      ctx.strokeStyle='rgba(255,255,255,0.10)';
+      ctx.beginPath();ctx.moveTo(a.x,a.y);
+      ctx.quadraticCurveTo(cx+Math.cos(ang+0.25)*R*1.3,cy+Math.sin(ang+0.25)*R*1.3*tilt,
+                           cx+Math.cos(ang)*R,cy+Math.sin(ang)*R*tilt);
       ctx.stroke();
-    }else{
-      ctx.fillStyle=`rgba(255,255,255,${alpha})`;
-      const s=rim>0.6?1.5:1;
-      ctx.fillRect(x,y,s,s);
     }
+    for(let j=i+1;j<NODES;j++){
+      const b=pts[j],ddx=a.x-b.x,ddy=a.y-b.y;
+      if(Math.abs(ddx)>LINK||Math.abs(ddy)>LINK)continue;
+      const dist=Math.hypot(ddx,ddy);
+      if(dist<LINK){
+        ctx.strokeStyle=`rgba(255,255,255,${0.16*(1-dist/LINK)})`;
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      }
+    }
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.fillRect(a.x,a.y,1.2,1.2);
   }
+
+  /* --- radial filaments to the edges --- */
+  for(const f of F){
+    const a=f.a+rot*0.6+Math.sin(t*0.1+f.ph)*0.05;
+    const r1=R*0.95*breathe, r2=R*f.len*1.9;
+    const alpha=0.05+0.20*f.w;
+    ctx.strokeStyle=`rgba(255,255,255,${alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1*tilt);
+    ctx.quadraticCurveTo(cx+Math.cos(a+f.curve*0.4)*r2*0.6,cy+Math.sin(a+f.curve*0.4)*r2*0.6*tilt,
+                         cx+Math.cos(a+f.curve)*r2,cy+Math.sin(a+f.curve)*r2*tilt);
+    ctx.stroke();
+  }
+
+  /* --- the bright spiralling ring --- */
+  for(const p of P){
+    p.a+=0.0016*p.sp*(1.6/(p.r+0.35));
+    const wave=1+0.05*Math.sin(p.a*3-t*0.7+p.ph)+0.03*Math.sin(p.a*7+t*0.4);
+    const rr=p.r*R*breathe*wave,a=p.a+rot;
+    const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*tilt;
+    const rim=Math.exp(-Math.pow(p.r-1.0,2)*7);
+    const alpha=0.04+rim*0.8*p.w+(p.r>1.3?0.09*p.w:0);
+    ctx.fillStyle=`rgba(255,255,255,${alpha})`;
+    const s=rim>0.6?1.6:1;
+    ctx.fillRect(x,y,s,s);
+  }
+
+  /* --- chart lines, bottom right like the reel's HUD --- */
+  ctx.strokeStyle='rgba(255,255,255,0.45)';ctx.lineWidth=0.8;
+  for(let row=0;row<2;row++){
+    ctx.beginPath();
+    const baseY=H-120+row*26, x0=W*0.58, x1=W*0.86;
+    for(let x=x0;x<=x1;x+=6){
+      const y=baseY+Math.sin(x*0.02+t*(1.2+row*0.7)+row*2)*5+Math.sin(x*0.005-t*0.6)*4;
+      x===x0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+
   /* black core */
   ctx.globalCompositeOperation='source-over';
   ctx.beginPath();ctx.arc(cx,cy,R*0.055,0,7);ctx.fillStyle='#000';ctx.fill();
   ctx.beginPath();ctx.arc(cx,cy,R*0.055,0,7);
-  ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=0.7;ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=0.7;ctx.stroke();
 
-  if((now|0)%500<17){
-    const d=new Date();
+  if((now|0)%500<17){const d=new Date();
     clockEl.textContent='T '+String(d.getHours()).padStart(2,'0')+':'+
-      String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
-  }
+     String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');}
 }
 ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
 requestAnimationFrame(frame);
