@@ -1,73 +1,105 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resonance Waves</title>
-<meta name="description" content="Two interactive WebGL worlds: rotating resonance waves with generative sound, and a black hole planet collision.">
-<link rel="stylesheet" href="styles.css">
-<script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
-</script>
-</head>
-<body>
-<canvas id="scene"></canvas>
-<div class="vignette"></div>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resonance</title>
+<style>
+ html,body{margin:0;height:100%;background:#000;overflow:hidden}
+ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+ .hud{position:fixed;left:22px;right:22px;bottom:18px;display:flex;justify-content:space-between;
+  font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:rgba(255,255,255,.55);
+  text-transform:uppercase;pointer-events:none}
+ .corner{position:fixed;width:18px;height:18px;border-color:rgba(255,255,255,.5);border-style:solid;pointer-events:none}
+ .tl{top:16px;left:16px;border-width:1px 0 0 1px}.tr{top:16px;right:16px;border-width:1px 1px 0 0}
+ .bl{bottom:16px;left:16px;border-width:0 0 1px 1px}.br{bottom:16px;right:16px;border-width:0 1px 1px 0}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+<div class="hud"><span>Resonance grid</span><span id="clock"></span></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,CX,CY,R,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+ CX=W/2;CY=H/2;R=Math.min(W,H)*0.30;}
+addEventListener('resize',resize);resize();
 
-<header>
-  <div class="brand"><span class="orb"></span> RESONANCE <em>×</em> COLLISION</div>
-  <nav>
-    <button id="tab-waves" class="tab active">01 · Resonance Waves</button>
-    <button id="tab-collision" class="tab">02 · Black Hole Collision</button>
-    <button id="tab-living" class="tab">03 · Living Form</button>
-  </nav>
-</header>
+/* Monochrome particle vortex, in the spirit of the reference reel:
+   a bright fibrous ring of white strands spiralling into a black core,
+   filaments radiating outward. Structure is driven by absolute time,
+   so it is never the same twice and never loops. */
+const N=11000, P=[];
+for(let i=0;i<N;i++){
+  const ringBias=Math.pow(Math.random(),0.55);          // most particles near the bright rim
+  P.push({
+    a:Math.random()*Math.PI*2,                          // angle
+    r:0.18+ringBias*1.55,                               // radius (x R), rim at ~1.0
+    sp:(0.25+Math.random()*0.9),                        // orbital speed factor
+    w:Math.random(),                                    // brightness seed
+    strand:Math.random()<0.16,                          // some become long radial filaments
+    ph:Math.random()*Math.PI*2
+  });
+}
+let mx=0,my=0,tx=0,ty=0;
+addEventListener('pointermove',e=>{tx=(e.clientX/W-0.5);ty=(e.clientY/H-0.5);});
+let dragA=0,dragging=false,px=0;
+addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;});
+addEventListener('pointermove',e=>{if(dragging){dragA+=(e.clientX-px)*0.004;px=e.clientX;}});
+addEventListener('pointerup',()=>dragging=false);
 
-<section class="panel" id="panel-waves">
-  <p class="kicker">Interactive audiovisual field</p>
-  <h1>Waves that<br>sing back.</h1>
-  <p class="sub">Drag to rotate the field. Move your pointer through it and the grid bends, ripples and answers with generative tones.</p>
-  <div class="controls">
-    <button id="audioBtn" class="primary">▶ Start sound</button>
-    <label>Flow <input id="flow" type="range" min="0" max="100" value="45"></label>
-    <label>Height <input id="height" type="range" min="0" max="100" value="55"></label>
-  </div>
-  <p class="hint">Drag to orbit · Scroll to zoom · Touch works too</p>
-</section>
+const clockEl=document.getElementById('clock');
+function frame(now){
+  requestAnimationFrame(frame);
+  const t=now/1000, epoch=Date.now()/1000;
+  /* slow self-evolution from the clock: ring radius, tilt, density waves */
+  const breathe=1+Math.sin(epoch/47)*0.05+Math.sin(epoch/311)*0.04;
+  const tilt=0.86+Math.sin(epoch/173)*0.10;             // ellipse squash, drifts
+  const waveAmp=0.05+0.035*Math.sin(epoch/89);
+  const rot=t*0.05+dragA+Math.sin(epoch/521)*0.6;
+  mx+=(tx-mx)*0.03; my+=(ty-my)*0.03;
 
-<section class="panel hidden" id="panel-collision">
-  <p class="kicker">Deep-space event · looping</p>
-  <h1>Two worlds.<br>One gravity.</h1>
-  <p class="sub">Twin planets spiral into a black hole, collide in a burst of debris, and are pulled back together by gravity. Drag to fly around the event.</p>
-  <div class="controls">
-    <button id="replayBtn" class="primary">↻ Replay collision</button>
-    <label>Speed <input id="speed" type="range" min="20" max="220" value="100"></label>
-  </div>
-  <p class="hint">Drag to orbit · Scroll to zoom · Real-time WebGL</p>
-</section>
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='rgba(0,0,0,0.16)';                     // trails
+  ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
 
-<section class="panel hidden" id="panel-living">
-  <p class="kicker">Never the same twice</p>
-  <h1>It changes<br>itself.</h1>
-  <p class="sub">A living particle form that morphs every few seconds — horse into cat, cat into butterfly — while a single beam of light bends a little more each day. Come back tomorrow: it will not look like today. No updates, no pushes. Time itself is the code.</p>
-  <div class="controls">
-    <button id="morphBtn" class="primary">✦ Morph now</button>
-  </div>
-  <p class="hint" id="livingStats">Drag to orbit · Scroll to zoom</p>
-</section>
+  const cx=CX+mx*26, cy=CY+my*20;
+  for(const p of P){
+    p.a+=0.0016*p.sp*(1.6/(p.r+0.35));                  // inner orbits faster
+    const densityWave=1+waveAmp*Math.sin(p.a*3 - t*0.7 + p.ph)
+                        +waveAmp*0.6*Math.sin(p.a*7 + t*0.4);
+    const rr=p.r*R*breathe*densityWave;
+    const a=p.a+rot;
+    const x=cx+Math.cos(a)*rr;
+    const y=cy+Math.sin(a)*rr*tilt;
+    const rim=Math.exp(-Math.pow(p.r-1.0,2)*7);         // brightness peaks at rim
+    const alpha=0.05+rim*0.75*p.w+ (p.r>1.25?0.10*p.w:0);
+    if(p.strand){
+      // long fibrous filament: from inner ring outward along a curved path
+      const r0=rr*0.55, a0=a-0.35;
+      ctx.strokeStyle=`rgba(255,255,255,${alpha*0.35})`;
+      ctx.lineWidth=0.6;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a0)*r0, cy+Math.sin(a0)*r0*tilt);
+      ctx.quadraticCurveTo(cx+Math.cos(a-0.12)*rr*0.9, cy+Math.sin(a-0.12)*rr*0.9*tilt, x, y);
+      ctx.stroke();
+    }else{
+      ctx.fillStyle=`rgba(255,255,255,${alpha})`;
+      const s=rim>0.6?1.5:1;
+      ctx.fillRect(x,y,s,s);
+    }
+  }
+  /* black core */
+  ctx.globalCompositeOperation='source-over';
+  ctx.beginPath();ctx.arc(cx,cy,R*0.055,0,7);ctx.fillStyle='#000';ctx.fill();
+  ctx.beginPath();ctx.arc(cx,cy,R*0.055,0,7);
+  ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=0.7;ctx.stroke();
 
-<footer>
-  <span id="fps">60 FPS</span>
-  <label class="quality">Quality
-    <select id="quality">
-      <option value="1">HD</option>
-      <option value="1.5" selected>Ultra</option>
-      <option value="2">4K-ready</option>
-    </select>
-  </label>
-</footer>
-
-<div id="loader"><div class="ring"></div><p>Building worlds…</p></div>
-<script type="module" src="app.js"></script>
-</body>
-</html>
+  if((now|0)%500<17){
+    const d=new Date();
+    clockEl.textContent='T '+String(d.getHours()).padStart(2,'0')+':'+
+      String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+  }
+}
+ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+requestAnimationFrame(frame);
+</script></body></html>
